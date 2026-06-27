@@ -1,0 +1,249 @@
+.game-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(circle at 20% 10%, rgba(255, 255, 255, 0.45), transparent 40%),
+    radial-gradient(circle at 80% 90%, rgba(0, 0, 0, 0.04), transparent 35%),
+    #ebe4d8;
+}
+
+.status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  background: rgba(255, 252, 247, 0.85);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  backdrop-filter: blur(8px);
+  flex-wrap: wrap;
+}
+
+.status-left h1 {
+  margin: 0.15rem 0 0;
+  font-size: 1.5rem;
+  letter-spacing: 0.08em;
+}
+
+.phase-tag {
+  display: inline-block;
+  font-size: 0.75rem;
+  color: #6b5c4a;
+  background: #f3ece2;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+}
+
+.status-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.turn-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.turn-stone {
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.25);
+}
+
+.turn-black .turn-stone {
+  background: radial-gradient(circle at 35% 30%, #555, #111);
+}
+
+.turn-white .turn-stone {
+  background: radial-gradient(circle at 35% 30%, #fff, #ddd);
+  border: 1px solid #bbb;
+}
+
+.move-count,
+.game-finished-label {
+  font-size: 0.85rem;
+  color: #6b5c4a;
+}
+
+.game-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem 1rem 2rem;
+  gap: 1rem;
+}
+
+.hint {
+  margin: 0;
+  color: #6b5c4a;
+  font-size: 0.95rem;
+  text-align: center;
+  max-width: 32rem;
+}
+
+.board-wrapper {
+  padding: 0.75rem;
+  background: linear-gradient(145deg, #c8954a, #a87432);
+  border-radius: 12px;
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  overflow: visible;
+}
+
+.board {
+  width: min(92vw, 560px);
+  box-sizing: border-box;
+  /* ~half stone radius so edge intersections are not clipped */
+  padding: 3.2%;
+  background-color: #e8c878;
+  border: 2px solid #8b5a22;
+  border-radius: 2px;
+}
+
+.board-surface {
+  position: relative;
+  aspect-ratio: 1;
+  background-image:
+    linear-gradient(rgba(120, 80, 30, 0.35) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120, 80, 30, 0.35) 1px, transparent 1px);
+  background-size: calc(100% / 14) calc(100% / 14);
+  background-position: 0 0;
+}
+
+.star-point {
+  position: absolute;
+  width: calc(100% / 14 * 0.18);
+  height: calc(100% / 14 * 0.18);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: rgba(80, 50, 20, 0.55);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.intersection {
+  position: absolute;
+  width: calc(100% / 14 * 0.9);
+  height: calc(100% / 14 * 0.9);
+  transform: translate(-50%, -50%);
+  border: none;
+  background: transparent;
+  padding: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.intersection:disabled {
+  cursor: default;
+}
+
+.intersection:not(:disabled):not(.stone-black):not(.stone-white):hover {
+  background: rgba(0, 0, 0, 0.14);
+}
+
+.intersection.stone-black,
+.intersection.stone-white {
+  box-shadow: 1px 2px 4px rgba(0, 0, 0, 0.35);
+}
+
+.intersection.stone-black {
+  background: radial-gradient(circle at 35% 30%, #4a4a4a, #0a0a0a);
+}
+
+.intersection.stone-white {
+  background: radial-gradient(circle at 35% 30%, #ffffff, #d8d8d8);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.intersection.last-move {
+  outline: 2px solid rgba(220, 60, 60, 0.85);
+  outline-offset: 1px;
+}
+
+.intersection.winning-cell {
+  box-shadow:
+    0 0 0 2px rgba(255, 210, 60, 0.95),
+    0 0 12px rgba(255, 180, 0, 0.6),
+    1px 2px 4px rgba(0, 0, 0, 0.35);
+}
+
+.btn-primary,
+.btn-secondary {
+  border-radius: 8px;
+  padding: 0.55rem 1.1rem;
+  border: 1px solid transparent;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.btn-primary:hover,
+.btn-secondary:hover {
+  transform: translateY(-1px);
+}
+
+.btn-primary {
+  background: #2f2418;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.btn-secondary {
+  background: #fff;
+  color: #2f2418;
+  border-color: rgba(0, 0, 0, 0.12);
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 14, 8, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 10;
+}
+
+.modal {
+  background: #fffaf2;
+  border-radius: 16px;
+  padding: 2rem 2.5rem;
+  text-align: center;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.22);
+  min-width: min(90vw, 320px);
+}
+
+.modal h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.4rem;
+}
+
+.modal-result {
+  margin: 0 0 1.5rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #8b4513;
+}
+
+@media (max-width: 640px) {
+  .status-bar {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+
+  .status-right {
+    display: flex;
+    justify-content: center;
+  }
+}

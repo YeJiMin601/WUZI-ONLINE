@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>五子棋 — Gomoku</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      color: #1a1510;
+      background: #ebe4d8;
+    }
+    body { margin: 0; min-height: 100vh; }
+    .game-page {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(255,255,255,.45), transparent 40%),
+        #ebe4d8;
+    }
+    .status-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 1rem; padding: 1rem 1.5rem; flex-wrap: wrap;
+      background: rgba(255,252,247,.85);
+      border-bottom: 1px solid rgba(0,0,0,.08);
+    }
+    .status-bar h1 { margin: .15rem 0 0; font-size: 1.5rem; letter-spacing: .08em; }
+    .phase-tag {
+      font-size: .75rem; color: #6b5c4a; background: #f3ece2;
+      padding: .15rem .5rem; border-radius: 999px;
+    }
+    .status-center { display: flex; flex-direction: column; align-items: center; gap: .25rem; }
+    .turn-indicator { display: inline-flex; align-items: center; gap: .5rem; font-size: 1.1rem; font-weight: 600; }
+    .turn-stone { width: 1.1rem; height: 1.1rem; border-radius: 50%; }
+    .turn-black .turn-stone { background: radial-gradient(circle at 35% 30%, #555, #111); }
+    .turn-white .turn-stone { background: radial-gradient(circle at 35% 30%, #fff, #ddd); border: 1px solid #bbb; }
+    .move-count, .game-finished-label { font-size: .85rem; color: #6b5c4a; }
+    .game-main {
+      flex: 1; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; padding: 1.5rem 1rem 2rem; gap: 1rem;
+    }
+    .hint { margin: 0; color: #6b5c4a; font-size: .95rem; text-align: center; max-width: 32rem; }
+    .board-wrapper {
+      padding: .75rem;
+      background: linear-gradient(145deg, #c8954a, #a87432);
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(0,0,0,.18);
+    }
+    .board {
+      width: min(92vw, 560px);
+      box-sizing: border-box;
+      padding: 3.2%;
+      background-color: #e8c878;
+      border: 2px solid #8b5a22;
+      border-radius: 2px;
+    }
+    .board-surface {
+      position: relative;
+      aspect-ratio: 1;
+      background-image:
+        linear-gradient(rgba(120,80,30,.35) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(120,80,30,.35) 1px, transparent 1px);
+      background-size: calc(100% / 14) calc(100% / 14);
+    }
+    .star-point {
+      position: absolute;
+      width: calc(100% / 14 * 0.18);
+      height: calc(100% / 14 * 0.18);
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: rgba(80,50,20,.55);
+      pointer-events: none;
+      z-index: 1;
+    }
+    .intersection {
+      position: absolute;
+      width: calc(100% / 14 * 0.9);
+      height: calc(100% / 14 * 0.9);
+      transform: translate(-50%, -50%);
+      border: none;
+      background: transparent;
+      padding: 0;
+      border-radius: 50%;
+      cursor: pointer;
+      z-index: 2;
+    }
+    .intersection:disabled { cursor: default; }
+    .intersection:not(:disabled):not(.stone-black):not(.stone-white):hover {
+      background: rgba(0,0,0,.14);
+    }
+    .intersection.stone-black,
+    .intersection.stone-white {
+      box-shadow: 1px 2px 4px rgba(0,0,0,.35);
+    }
+    .intersection.stone-black {
+      background: radial-gradient(circle at 35% 30%, #4a4a4a, #0a0a0a);
+    }
+    .intersection.stone-white {
+      background: radial-gradient(circle at 35% 30%, #fff, #d8d8d8);
+      border: 1px solid rgba(0,0,0,.08);
+    }
+    .intersection.last-move {
+      outline: 2px solid rgba(220,60,60,.85);
+      outline-offset: 1px;
+    }
+    .intersection.winning-cell {
+      box-shadow:
+        0 0 0 2px rgba(255,210,60,.95),
+        0 0 12px rgba(255,180,0,.6),
+        1px 2px 4px rgba(0,0,0,.35);
+    }
+    .btn {
+      border-radius: 8px; padding: .55rem 1.1rem; border: 1px solid rgba(0,0,0,.12);
+      background: #fff; color: #2f2418; font: inherit; cursor: pointer;
+    }
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(20,14,8,.45);
+      display: none; align-items: center; justify-content: center; z-index: 10;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal {
+      background: #fffaf2; border-radius: 16px; padding: 2rem 2.5rem;
+      text-align: center; box-shadow: 0 20px 48px rgba(0,0,0,.22);
+    }
+    .modal h2 { margin: 0 0 .5rem; }
+    .modal-result { margin: 0 0 1.5rem; font-size: 1.25rem; font-weight: 600; color: #8b4513; }
+    .btn-primary { background: #2f2418; color: #fff; border: none; }
+  </style>
+</head>
+<body>
+  <div class="game-page">
+    <header class="status-bar">
+      <div>
+        <span class="phase-tag">Phase 1.1 · 交叉点落子</span>
+        <h1>五子棋</h1>
+      </div>
+      <div class="status-center">
+        <div id="turnBox" class="turn-indicator turn-black">
+          <span class="turn-stone"></span>
+          <span id="turnText">黑方回合</span>
+        </div>
+        <span class="move-count" id="moveCount">已下 0 手</span>
+      </div>
+      <button type="button" class="btn" id="resetBtn">重新开始</button>
+    </header>
+    <main class="game-main">
+      <p class="hint">两名玩家在同一设备上轮流点击棋盘落子，黑棋先行。</p>
+      <div class="board-wrapper">
+        <div class="board">
+          <div class="board-surface" id="board"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <div class="modal-overlay" id="modal">
+    <div class="modal">
+      <h2>对局结束</h2>
+      <p class="modal-result" id="modalResult"></p>
+      <button type="button" class="btn btn-primary" id="rematchBtn">再来一局</button>
+    </div>
+  </div>
+  <script>
+    const SIZE = 15;
+    const DIRS = [[1,0],[0,1],[1,1],[1,-1]];
+    let board, turn, status, winner, winningCells, moveCount, lastMove;
+
+    const GAPS = SIZE - 1;
+    const STAR_POINTS = [[3,3],[11,3],[7,7],[3,11],[11,11]];
+
+    function pos(x, y) {
+      return { left: (x / GAPS * 100) + '%', top: (y / GAPS * 100) + '%' };
+    }
+
+    function init() {
+      board = Array.from({length: SIZE}, () => Array(SIZE).fill(0));
+      turn = 1; status = 'playing'; winner = null;
+      winningCells = new Set(); moveCount = 0; lastMove = null;
+      document.getElementById('modal').classList.remove('show');
+      render();
+    }
+
+    function checkWin(x, y, color) {
+      for (const [dx, dy] of DIRS) {
+        const cells = [[x, y]];
+        for (const sign of [-1, 1]) {
+          let cx = x + dx * sign, cy = y + dy * sign;
+          while (cx >= 0 && cx < SIZE && cy >= 0 && cy < SIZE && board[cy][cx] === color) {
+            cells.push([cx, cy]);
+            cx += dx * sign; cy += dy * sign;
+          }
+        }
+        if (cells.length >= 5) return cells;
+      }
+      return null;
+    }
+
+    function isFull() {
+      return board.every(row => row.every(c => c !== 0));
+    }
+
+    function play(x, y) {
+      if (status !== 'playing' || board[y][x] !== 0) return;
+      board[y][x] = turn;
+      lastMove = [x, y];
+      moveCount++;
+      const win = checkWin(x, y, turn);
+      if (win) {
+        status = 'finished';
+        winner = turn === 1 ? 'black' : 'white';
+        win.forEach(([cx, cy]) => winningCells.add(cx + ',' + cy));
+      } else if (isFull()) {
+        status = 'finished';
+        winner = 'draw';
+      } else {
+        turn = turn === 1 ? 2 : 1;
+      }
+      render();
+    }
+
+    function render() {
+      const boardEl = document.getElementById('board');
+      boardEl.innerHTML = '';
+
+      STAR_POINTS.forEach(([x, y]) => {
+        const star = document.createElement('span');
+        star.className = 'star-point';
+        const p = pos(x, y);
+        star.style.left = p.left;
+        star.style.top = p.top;
+        boardEl.appendChild(star);
+      });
+
+      for (let y = 0; y < SIZE; y++) {
+        for (let x = 0; x < SIZE; x++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'intersection';
+          const cell = board[y][x];
+          if (cell === 1) btn.classList.add('stone-black');
+          if (cell === 2) btn.classList.add('stone-white');
+          if (lastMove && lastMove[0] === x && lastMove[1] === y) btn.classList.add('last-move');
+          if (winningCells.has(x + ',' + y)) btn.classList.add('winning-cell');
+          const p = pos(x, y);
+          btn.style.left = p.left;
+          btn.style.top = p.top;
+          btn.disabled = status !== 'playing' || cell !== 0;
+          btn.addEventListener('click', () => play(x, y));
+          boardEl.appendChild(btn);
+        }
+      }
+
+      const turnBox = document.getElementById('turnBox');
+      const turnText = document.getElementById('turnText');
+      if (status === 'playing') {
+        turnBox.style.display = 'inline-flex';
+        turnBox.className = 'turn-indicator ' + (turn === 1 ? 'turn-black' : 'turn-white');
+        turnText.textContent = (turn === 1 ? '黑方' : '白方') + '回合';
+      } else {
+        turnBox.style.display = 'none';
+        document.getElementById('modalResult').textContent =
+          winner === 'black' ? '黑方获胜' : winner === 'white' ? '白方获胜' : '平局';
+        document.getElementById('modal').classList.add('show');
+      }
+      document.getElementById('moveCount').textContent = '已下 ' + moveCount + ' 手';
+    }
+
+    document.getElementById('resetBtn').addEventListener('click', init);
+    document.getElementById('rematchBtn').addEventListener('click', init);
+    init();
+  </script>
+</body>
+</html>
